@@ -40,5 +40,20 @@ de otro despliegue del mismo proveedor que quedó en el binario de EDOMEX (doc 0
 `NetworkModule` de Hilt añade sus interceptores sobre un cliente con validación TLS estándar; la
 ruta `ServiceGenerator` los añade sobre el cliente trust-all (doc 04).
 
-> Nota de alcance: no se ejecutó la app ni se llamó a ningún endpoint. Las rutas se leyeron del
-> binario; los cuerpos de request/response reales no se observaron.
+> Nota de alcance: las rutas se leyeron del binario; los cuerpos de request/response reales no se
+> observaron.
+
+## Confirmación dinámica (barrido Frida 2026-12-01)
+
+El barrido instrumentó la app en runtime (ver
+[`analisis/BARRIDO-DINAMICO-2026-12-01.md`](../analisis/BARRIDO-DINAMICO-2026-12-01.md)). Al arranque,
+el hook sobre `Retrofit$Builder.baseUrl` capturó:
+
+```
+https://api2.licenciamanejo.com/edomex/appmov/
+```
+
+→ **CONFIRMADO en runtime** el backend `licenciamanejo.com` que el estático leyó del binario. El
+`checkServerTrusted` del trust-all **no** se ejecutó en el barrido (se construye al primer request,
+detrás de login) → el trust-all sigue CONFIRMADO por el estático (doc 04), no re-confirmado en vivo
+sin credenciales.

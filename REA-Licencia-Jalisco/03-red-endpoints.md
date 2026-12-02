@@ -32,3 +32,17 @@ build mezcla config de varios despliegues.)
 - Interceptor de **logging a nivel BODY** activo en el `OkHttpClient` (doc 02) → el cuerpo de las
   peticiones/respuestas se registra en logcat; con datos de licencia/PII, es exposición adicional
   en el dispositivo.
+
+## Confirmación dinámica (barrido Frida 2026-12-01)
+
+El barrido instrumentó la app en runtime (ver
+[`analisis/BARRIDO-DINAMICO-2026-12-01.md`](../analisis/BARRIDO-DINAMICO-2026-12-01.md)). Al arranque,
+el hook capturó el `baseUrl`:
+
+```
+https://api1.licenciamanejo.com/multi/appmov/
+```
+
+→ **CONFIRMADO en runtime** el backend `licenciamanejo.com` del producto Cosmocolor (mismo que
+EDOMEX, builds distintos). El `checkServerTrusted` del trust-all **no** se ejecutó (lazy, detrás de
+login) → el trust-all sigue CONFIRMADO por el estático, no re-confirmado en vivo sin credenciales.

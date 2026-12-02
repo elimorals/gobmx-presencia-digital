@@ -326,3 +326,28 @@ Bienestar) el secreto se descifra en Dart/Hermes, fuera del alcance de los hooks
 3. **Chiapas Cosmocolor** — confirmar si hay app de licencia publicada (hoy solo hay integración
    de verificación de infracciones por residuo; no se halló app en Play desde el sandbox US).
 4. **Muro Flutter/.NET** (~15 apps) — Frida, único camino para lo que el estático no alcanza.
+
+---
+
+## Barrido dinámico 2026-12-01 — confirmaciones en runtime
+
+Barrido Frida sobre 26 apps nativas instaladas (detalle en
+[BARRIDO-DINAMICO-2026-12-01.md](BARRIDO-DINAMICO-2026-12-01.md)). Lo que el estático predijo,
+**confirmado capturando el tráfico/estado en vivo**:
+
+- **JMAS — hallazgo NUEVO (matiza el estático), CONFIRMADO en runtime:** el estático marcó JMAS como
+  la app más limpia (solo `https://jmaschih.gob.mx/jmas`). El barrido reveló un **segundo `Retrofit`
+  no visto en el estático** a `http://201.147.15.185:21001` — **HTTP en claro**. La IP es vecina
+  directa de `jmaschih.gob.mx` (.183) en el mismo `/24` de Telmex Chihuahua → atribución alta a JMAS.
+  El decompilado guardado era parcial (solo el provider oficial). CONFIRMADO que construye el cliente;
+  A-CONFIRMAR que envía tráfico. Detalle en `REA-JMAS/08-dinamico.md`.
+- **Clúster B/C (Cosmocolor) — CONFIRMADO en runtime:** EDOMEX pega a
+  `https://api2.licenciamanejo.com/edomex/appmov/` y Jalisco a
+  `https://api1.licenciamanejo.com/multi/appmov/` — mismo backend `licenciamanejo.com`, builds
+  distintos, en vivo.
+- **Clúster A (trust-all) — sigue A-CONFIRMAR por dinámico:** cero `checkServerTrusted` ejecutados en
+  el barrido. El trust-all es **lazy** (se arma al primer request, detrás de login). Queda
+  CONFIRMADO por el estático; el dinámico no lo re-confirma sin folios reales (no se fabrican).
+- **Anti-root — nuevo dato:** **Aguascalientes, FiREL, Infonavit** mueren con y sin Frida tras
+  reboot limpio → tienen detección de root/emulador (mecanismo no leído del código). FiREL, el
+  "A-CONFIRMAR" del clúster A, no se pudo instrumentar por esto.
