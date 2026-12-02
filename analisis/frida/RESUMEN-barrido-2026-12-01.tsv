@@ -1,0 +1,27 @@
+package	arranca	endpoint_runtime
+com.artech.nuevoalerta.alertamujer	si	
+com.infonavit.micuentainfonavit	no	
+com.orbana.passenger	no	
+com.tcs.programapaisano	si	
+gob.mx.android.firel	no	
+gob.mx.conaliteg.bibliotecadigital	si	
+loterianacional.mx	si	
+mx.com.banjercito.model.common.VTUserApplicationBJCTMB	si	
+mx.com.cfe.cfecontigo	si	
+mx.com.cosmocolor.movapp	si	https://api2.licenciamanejo.com/edomex/appmov/;https://api2.licenciamanejo.com/edomex/appmov/;
+mx.com.cosmocolor.movapp.chp	si	
+mx.com.cosmocolor.movapp.jal	si	https://api1.licenciamanejo.com/multi/appmov/;https://api1.licenciamanejo.com/multi/appmov/;
+mx.com.procesar.aforemovil	no	
+mx.gob.ags.refrendo	no	
+mx.gob.cdmx.adip.apps	no	
+mx.gob.hidalgo.nomasextorsion	no	
+mx.gob.jmasmovil	si	http://201.147.15.185:21001;
+mx.gob.pgjguanajuato.procurapp	no	
+mx.gob.veracruz.c4.emrgcyveracruz	si	
+mx.ine.apoyociudadano	si	
+mx.ine.rfe.lectorqr	si	
+mx.org.inegi.denuemv	si	
+mx.unam.codc.android.descargaculturaunam	si	https://descargacultura.unam.mx/;
+org.banxico.dge.movil	si	
+org.banxico.dgspim.mobile.codi	si	
+sspc.gn.cientifica	si	
