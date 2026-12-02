@@ -66,10 +66,61 @@ compone en runtime; confirmarlo requiere captura de red ([14](14-analisis-dinami
   Banxico ya sirve HTTPS).
 - Google TTS va por **HTTPS**. Correcto.
 
+## Validación de certificados a nivel app (hallazgo 2026-12-01)
+
+Además de la política de transporte de la plataforma, la app **trae código propio de
+validación de certificados** cableado a las descargas de `NetworkController` (el servicio
+que baja `/billetesMX.json` vía `hostUrl`/`wsAppName*`). Esto no estaba en el barrido
+previo de esta sección.
+
+- **CONFIRMADO (existe la clase):** una clase de la propia app (namespace vacío,
+  `TypeDefIndex 3395`, inmediatamente antes de `NetworkController` = 3403) subclasa el
+  `CertificateHandler` de Unity:
+
+  ```csharp
+  internal class AcceptAllCertificatesSignedWithASpecificKeyPublicKey : CertificateHandler
+  {
+      protected override bool ValidateCertificate(byte[] certificateData) { } // RVA 0xD37CAC
+      public void .ctor() { }
+  }
+  ```
+
+  Evidencia: [`decompiled/il2cppdumper-out/dump.cs:231644-231653`](decompiled/il2cppdumper-out/dump.cs).
+  El `UnityWebRequest` admite `SetCertificateHandler`/`set_certificateHandler` (presentes en
+  `evidence/metadata-identifiers.txt`), que es el mecanismo por el que esta clase
+  reemplazaría la validación por defecto en las peticiones del catálogo.
+
+- El nombre es **literalmente el de la clase de ejemplo de _certificate pinning_ del manual
+  de Unity** (fijar la clave pública del servidor).
+
+- **A-CONFIRMAR (el comportamiento real):** **no** se puede afirmar estáticamente si hace
+  pinning real o si solo devuelve `true` (accept-all, **CWE-295**). Dos motivos de rigor:
+  1. El **cuerpo** de `ValidateCertificate` **no está decompilado** (como el resto de
+     cuerpos, requiere cargar `libil2cpp.so` con `script.json` en Ghidra/IDA; ver
+     [02](02-unity-il2cpp.md) y [09](09-nativo-so.md)).
+  2. **No hay clave pública fijada (PUK) embebida**: barrido de `stringliteral.json` y de
+     los binarios por `PUK|publicKey|3082|30 82|MIIB|BgkqhkiG|-----BEGIN` = 0 resultados, y
+     la clase **no declara campos** (solo 2 métodos). La ausencia de PUK es señal de alerta
+     —un pin real necesita la clave contra la que comparar—, pero no prueba por sí sola que
+     sea accept-all; la clave podría componerse en runtime o venir serializada.
+
+- **Cómo resolverlo:** leer el nativo en **`RVA 0xD37CAC`** (si retorna constante `true`
+  → accept-all/CWE-295; si extrae y compara clave pública → pinning), o prueba **dinámica
+  con MITM** (proxy con CA propia): si la descarga de `/billetesMX.json` se completa con
+  certificado no confiable, la validación no protege.
+
+- **Impacto:** si es accept-all, es validación de certificado inadecuada (**CWE-295**) sobre
+  la descarga del catálogo que reemplaza el contenido local (`CheckAndReplaceData`), lo que
+  abre la puerta a manipular el catálogo vía MITM. Si es pin real, es una defensa correcta.
+  Queda **sin determinar** en este pase estático.
+
 ## Conclusión
 
 Superficie de red mínima y mayormente correcta (HTTPS para Google TTS y el sitio
-principal). Dos puntos a pulir: los enlaces `http://` en claro a `banxico.org.mx` y la
+principal). Tres puntos a pulir: los enlaces `http://` en claro a `banxico.org.mx`; la
 dependencia de un servicio de **Google** (TTS) para una función de accesibilidad de una
 app de gobierno — ambos tratados en [11](11-accesibilidad-tts.md) y
-[12](12-privacidad-hallazgos.md).
+[12](12-privacidad-hallazgos.md); y la clase propia de validación de certificados
+`AcceptAllCertificatesSignedWithASpecificKeyPublicKey` sobre la descarga del catálogo, cuyo
+comportamiento (pinning real vs. accept-all/CWE-295) queda **A-CONFIRMAR** hasta leer el
+nativo en `RVA 0xD37CAC` o hacer MITM.

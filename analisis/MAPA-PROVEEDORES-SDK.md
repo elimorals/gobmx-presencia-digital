@@ -351,3 +351,33 @@ Barrido Frida sobre 26 apps nativas instaladas (detalle en
 - **Anti-root — nuevo dato:** **Aguascalientes, FiREL, Infonavit** mueren con y sin Frida tras
   reboot limpio → tienen detección de root/emulador (mecanismo no leído del código). FiREL, el
   "A-CONFIRMAR" del clúster A, no se pudo instrumentar por esto.
+
+---
+
+## Análisis de familias no-Java 2026-12-01 — patrones nuevos
+
+Análisis estático de WebView/Cordova, .NET/Xamarin y Unity (el barrido Java no las alcanza). Detalle en
+[ANALISIS-FAMILIAS-NO-JAVA-2026-12-01.md](ANALISIS-FAMILIAS-NO-JAVA-2026-12-01.md). Patrones sistémicos nuevos:
+
+- **Clúster J (nuevo) — Secretos hardcodeados en artefacto público (CWE-798/312):**
+  - **Tesorería-CDMX:** `client_secret` OAuth2 (Laravel Passport, grant_type=password) en el bundle JS público,
+    app de **pagos**. CONFIRMADO (re-verificado). Cualquiera forja peticiones de token.
+  - **Licencia SCT:** **password y PIN de usuario guardados SIN HASH** dentro de `sct.db` + `allowBackup=true` → BD
+    exfiltrable. CONFIRMADO (re-verificado). **Matiz:** la BD está cifrada con SQLCipher, pero la llave se deriva del
+    **PIN del usuario (baja entropía)** — el defecto es que no se hashean las credenciales, no "texto plano en disco".
+    Distinto del clúster A: credencial mal almacenada, no validación TLS.
+- **Clúster F ampliado — IPs internas RFC1918 en builds públicos (CWE-200):** CFE-Proveedores (`10.4.70.22`,
+  `10.220.1.71`), Tesorería-CDMX (`10.1.181.71`). CONFIRMADO en NSC.
+- **Clúster G ampliado — QA/preprod en producción (CWE-489):** SCT Licencia (QA interno comentado + `production:false`),
+  Gasoapp (`api-gasoapp-qa` + Azure crudo), IMSS (`cds-qa`, `facetec-preprod`).
+- **Clúster D ampliado — cleartext en runtime/binario:** IMSS login de pensionados por **HTTP en claro**
+  (`http://siap.imss.gob.mx/.../auth/login`); Tesorería permite cleartext para hosts de pago en NSC.
+- **Clúster E ampliado — biometría/KYC a terceros extranjeros:** IMSS usa **Acuant con infra EU** (`eu.*.acuant.net`)
+  para INE/pasaporte/rostro de derechohabientes.
+- **Clúster C:** `egbs5.com.mx` está en `REA-Tesoreria-CDMX/decompiled/endpoints.txt` (CONFIRMADO en docs 03/08 del
+  repo) → vendor compartido cross-gobierno (Tesorería-CDMX + Japay-Yucatán). **A-CONFIRMAR** en el JS/HTML actual: el
+  barrido de hoy no lo localizó en el bundle (probable carga remota o versión previa).
+- **Carga de JS de terceros en contexto de app (CWE-829):** Tesorería carga `multicobros.banorte.com/.../jquery-3.3.1.js`
+  (2018) directo en el WebView.
+- **Dato de técnica (no vuln):** las apps .NET **Xamarin clásico con handler Mono** (IMSS) **ignoran el proxy del sistema**
+  → el MITM proxy+CA no las captura; requieren repackaging. Las .NET MAUI (ICVNL, `AndroidMessageHandler`) sí se capturan.
